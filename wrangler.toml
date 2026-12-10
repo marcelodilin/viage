@@ -1,0 +1,59 @@
+# Viage — Worker da API na Cloudflare (espelho do modelo Coruja Nerd).
+#
+# Modelo SEPARADO, como no Coruja (`corujanerd`):
+# - Cloudflare Pages serve o front (build `client/dist`) em
+#   https://viage.pages.dev
+# - Este Worker serve SÓ a API (`POST /actions`, `GET /health`,
+#   `GET /sync/export`, `POST /sync/import`) em
+#   https://viage-api.<seu-subdominio>.workers.dev
+# - O cliente chama a API pela URL base de build (`VITE_API_URL`); CORS
+#   permite só o Pages, o domínio próprio e localhost.
+#
+# ESTADO (10/12/2026): só a infra de dados existe.
+# - D1 `viage` criado; migração 0001 (tabelas viag_*) aplicada.
+# - BLOQUEIO: o código-fonte do app Viage (cliente React + servidor de
+#   ações) NÃO está em arquivos — ele vive só no artefato `viagens`, cujo
+#   código não pode ser lido diretamente. Sem ele não há `client/` para o
+#   Pages nem `server/src/worker.ts` para este Worker. A decisão pendente
+#   é autorizar a reconstrução do app em arquivos (espelhando a cópia do
+#   Coruja em `~/workspace/coruja-nerd/cloudflare/coruja-nerd/`), com os
+#   dados vindos da base canônica `~/workspace/viage/viage.db` / ação
+#   `getstate` do artefato. NÃO inventar o rebuild sem essa decisão.
+#
+# Segredos (NUNCA neste arquivo, nunca no repositório):
+# - `wrangler secret put EDIT_PASSWORD` — A MESMA senha de edição do
+#   Coruja Nerd (decisão do Marcelo, 10/12/2026). Sem ela, o login de
+#   edição nunca acerta. O valor nunca é registrado em arquivo, log,
+#   chat ou memória; chega transitoriamente na hora do deploy.
+# - `wrangler secret put SYNC_SECRET` — segredo da sincronização
+#   bidirecional (endpoints `/sync/export|import`); gerar com 32 bytes
+#   aleatórios na hora do deploy. O valor não fica persistido em lugar
+#   nenhum (ver o README de sync do Coruja).
+#
+# O que ainda falta para o deploy:
+# 1. Reconstrução do app em arquivos (cliente + servidor) — BLOQUEADO
+#    (ver acima). Depois: `bun run build`, `bun run typecheck`.
+# 2. `wrangler deploy` — publica o Worker da API.
+# 3. Conectar o repositório ao Cloudflare Pages (painel → Workers & Pages →
+#    Create → Pages → Connect to Git → `marcelodilin/viage` — repositório
+#    AINDA NÃO EXISTE; criar na hora): build `bun run build:client`,
+#    diretório de saída `client/dist`, variável
+#    `VITE_API_URL=https://viage-api.<seu-subdominio>.workers.dev`.
+# 4. Criar `EDIT_PASSWORD` e `SYNC_SECRET` no painel (ou via CLI).
+# 5. Domínio próprio: `viage.marcelodilin.com.br` via CNAME no DNS do
+#    registro.br, apontando para `viage.pages.dev` (passo do Marcelo no
+#    navegador dele — NÃO tocar em dilin.com.br nem em outro registro).
+
+name = "viage-api"
+compatibility_date = "2026-12-04"
+compatibility_flags = ["nodejs_compat"]
+
+# Entrypoint do Worker da API (a criar na reconstrução do app).
+main = "server/src/worker.ts"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "viage"
+database_id = "7c0e9f42-a5dd-4eea-8c88-ae350d577f8a"
+# As migrações do Drizzle vivem em `drizzle/`.
+migrations_dir = "drizzle"

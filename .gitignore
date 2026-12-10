@@ -1,0 +1,6 @@
+node_modules/
+client/dist/
+.wrangler/
+*.tsbuildinfo
+.env
+.env.*
