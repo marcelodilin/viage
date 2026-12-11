@@ -765,7 +765,7 @@ export const Actions = {
         relatos,
         permanencias,
       ] = await Promise.all([
-        db.select().from(schema.viagViagem).orderBy(asc(schema.viagViagem.dtInicio)),
+        db.select().from(schema.viagViagem).orderBy(desc(schema.viagViagem.dtInicio)),
         db.select().from(schema.viagItem).orderBy(asc(schema.viagItem.numOrdem)),
         db.select().from(schema.viagAgenda).orderBy(asc(schema.viagAgenda.dtInicio)),
         db.select().from(schema.viagPreparacao).orderBy(asc(schema.viagPreparacao.codPrep)),
@@ -774,7 +774,7 @@ export const Actions = {
           .from(schema.viagAvaliacao)
           .orderBy(desc(schema.viagAvaliacao.avalId)),
         db.select().from(schema.viagMidia).orderBy(asc(schema.viagMidia.numOrdem)),
-        db.select().from(schema.viagPedido).orderBy(asc(schema.viagPedido.dtPedido)),
+        db.select().from(schema.viagPedido).orderBy(desc(schema.viagPedido.dtPedido)),
         db.select().from(schema.viagGosto),
         db.select().from(schema.viagPessoa).orderBy(asc(schema.viagPessoa.nomCompleto)),
         db.select().from(schema.viagCompanhia),
@@ -783,7 +783,7 @@ export const Actions = {
         db
           .select()
           .from(schema.viagPermanencia)
-          .orderBy(asc(schema.viagPermanencia.dtChegada)),
+          .orderBy(desc(schema.viagPermanencia.dtChegada)),
       ]);
 
       const viagemCodigoById = new Map(viagens.map((v) => [v.viagId, v.codViag]));

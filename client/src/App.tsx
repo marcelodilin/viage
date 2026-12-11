@@ -700,11 +700,14 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing, adminState.isError]);
 
+  // Ordenação do Viage (regra 11/12/2026): sempre da data mais recente para a menos.
   const viagens: Viagem[] = useMemo(
     () =>
-      (editing ? adminState.data?.viagens : publicState.data?.viagens) ??
-      publicState.data?.viagens ??
-      [],
+      [
+        ...((editing ? adminState.data?.viagens : publicState.data?.viagens) ??
+          publicState.data?.viagens ??
+          []),
+      ].sort((a, b) => (a.dtInicio < b.dtInicio ? 1 : a.dtInicio > b.dtInicio ? -1 : 0)),
     [editing, adminState.data, publicState.data],
   );
   const pedidos: Pedido[] = adminState.data?.pedidos ?? [];
@@ -827,7 +830,9 @@ export function App() {
       else groups.set(day, [b]);
     }
     return [...groups.entries()]
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      // Dias da agenda também da data mais recente para a menos; dentro do dia,
+      // a programação segue cronológica (a ordem do dia).
+      .sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0))
       .map(([day, blocos]) => ({
         day,
         blocos: [...blocos].sort((x, y) =>
